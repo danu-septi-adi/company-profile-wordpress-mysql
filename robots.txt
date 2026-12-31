@@ -3,6 +3,18 @@ Allow: /
 Disallow: /wp-admin/
 Allow: /wp-admin/admin-ajax.php
 
+# Explicit AI Search / GEO Crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
 Sitemap: http://localhost:8082/sitemap_index.xml
-# AI / GEO index
-# llms.txt: http://localhost:8082/llms.txt
+# AI / GEO index: http://localhost:8082/llms.txt

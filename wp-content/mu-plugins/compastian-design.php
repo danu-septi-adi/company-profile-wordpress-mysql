@@ -9,61 +9,140 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Prevent duplicate canonical (WP core) and meta description (Hello Elementor) tags
+add_filter('hello_elementor_description_meta_tag', '__return_false');
+add_action('init', function () {
+    remove_action('wp_head', 'rel_canonical');
+}, 20);
+
 add_action('wp_head', function () {
-    // Emit OG/Twitter Card + Organization JSON-LD Schema for complete technical SEO
-    $site_url = home_url('/');
-    $og_img   = content_url('/uploads/compastian/og-default-1200x630.jpg');
-    $logo_url = content_url('/uploads/compastian/logo-cg-dark-bg.png');
-    $schema = [
-        '@context' => 'https://schema.org',
-        '@graph'   => [
-            [
-                '@type'       => 'Organization',
-                '@id'         => $site_url . '#organization',
-                'name'        => 'Compastian Group',
-                'url'         => $site_url,
-                'logo'        => $logo_url,
-                'description' => 'Perusahaan teknologi terpadu yang mengelola layanan website, aplikasi web/mobile, bot Telegram, desktop app, ekosistem Marketplace & AI Analytics, produk digital, dan aplikasi gratis untuk publik.',
-                'address'     => [
-                    '@type'           => 'PostalAddress',
-                    'addressLocality' => 'Surabaya',
-                    'addressRegion'   => 'Jawa Timur',
-                    'addressCountry'  => 'ID',
-                ],
-                'founder'     => [
-                    '@type' => 'Person',
-                    'name'  => 'Danu Septi Adi',
-                    'url'   => 'https://danuseptiadi.my.id',
-                ],
-                'sameAs'      => [
-                    'https://danuseptiadi.my.id',
-                    'https://github.com/danu-septi-adi',
-                ],
+    // Emit dynamic SEO + GEO + Open Graph + JSON-LD @graph (Organization, WebSite, BlogPosting, BreadcrumbList, FAQPage)
+    $site_url   = home_url('/');
+    $is_single  = is_singular('post');
+    $post_id    = get_queried_object_id();
+    $req_path   = strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
+    $canon_url  = $post_id ? get_permalink($post_id) : home_url($req_path);
+    $og_default = content_url('/uploads/compastian/og-default-1200x630.jpg');
+    $logo_url   = content_url('/uploads/compastian/logo-cg-dark-bg.png');
+    $page_img   = ($post_id && has_post_thumbnail($post_id))
+        ? (get_the_post_thumbnail_url($post_id, 'full') ?: $og_default)
+        : $og_default;
+
+    $rm_title = $post_id ? get_post_meta($post_id, 'rank_math_title', true) : '';
+    $rm_desc  = $post_id ? get_post_meta($post_id, 'rank_math_description', true) : '';
+    $og_title = $rm_title ?: (is_front_page() ? 'Compastian Group | Marketplace, Apps & AI Analytics' : wp_get_document_title());
+    $og_desc  = $rm_desc ?: 'Compastian Group adalah perusahaan teknologi di Surabaya, Indonesia yang mengelola layanan website, aplikasi web/mobile, bot Telegram, desktop app, produk digital, dan aplikasi gratis seperti D-Slim, TVKu, dan Ketuk2x.';
+
+    $graph = [
+        [
+            '@type'       => 'Organization',
+            '@id'         => $site_url . '#organization',
+            'name'        => 'Compastian Group',
+            'url'         => $site_url,
+            'logo'        => $logo_url,
+            'description' => $og_desc,
+            'address'     => [
+                '@type'           => 'PostalAddress',
+                'addressLocality' => 'Surabaya',
+                'addressRegion'   => 'Jawa Timur',
+                'addressCountry'  => 'ID',
             ],
-            [
-                '@type'       => 'WebSite',
-                '@id'         => $site_url . '#website',
-                'url'         => $site_url,
-                'name'        => 'Compastian Group',
-                'inLanguage'  => ['id-ID', 'en-US'],
-                'publisher'   => ['@id' => $site_url . '#organization'],
+            'founder'     => [
+                '@type' => 'Person',
+                'name'  => 'Danu Septi Adi',
+                'url'   => 'https://danuseptiadi.my.id',
+            ],
+            'sameAs'      => [
+                'https://danuseptiadi.my.id',
+                'https://github.com/danu-septi-adi',
             ],
         ],
+        [
+            '@type'      => 'WebSite',
+            '@id'        => $site_url . '#website',
+            'url'        => $site_url,
+            'name'       => 'Compastian Group',
+            'inLanguage' => ['id-ID', 'en-US'],
+            'publisher'  => ['@id' => $site_url . '#organization'],
+        ],
     ];
-    echo '<link rel="alternate" hreflang="id" href="' . esc_url(home_url(add_query_arg([], $_SERVER['REQUEST_URI'] ?? '/'))) . '">' . "\n";
-    echo '<link rel="alternate" hreflang="en" href="' . esc_url(add_query_arg(['lang' => 'en'], home_url(strtok($_SERVER['REQUEST_URI'] ?? '/', '?')))) . '">' . "\n";
+
+    // BreadcrumbList for all interior pages & articles
+    if (!is_front_page() && $post_id) {
+        $crumbs = [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $site_url],
+        ];
+        if ($is_single) {
+            $crumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => 'News & Projects', 'item' => home_url('/news/')];
+            $crumbs[] = ['@type' => 'ListItem', 'position' => 3, 'name' => get_the_title($post_id), 'item' => $canon_url];
+        } else {
+            $crumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => get_the_title($post_id), 'item' => $canon_url];
+        }
+        $graph[] = ['@type' => 'BreadcrumbList', 'itemListElement' => $crumbs];
+    }
+
+    // BlogPosting schema on every single article for Google Rich Results & AI citations
+    if ($is_single && $post_id) {
+        $graph[] = [
+            '@type'            => 'BlogPosting',
+            'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $canon_url],
+            'headline'         => get_the_title($post_id),
+            'description'      => $og_desc,
+            'image'            => $page_img,
+            'datePublished'    => get_the_date('c', $post_id),
+            'dateModified'     => get_the_modified_date('c', $post_id),
+            'inLanguage'       => 'id-ID',
+            'author'           => ['@type' => 'Person', 'name' => 'Danu Septi Adi', 'url' => 'https://danuseptiadi.my.id'],
+            'publisher'        => ['@id' => $site_url . '#organization'],
+        ];
+    }
+
+    // FAQPage schema on Home matching visible accordion for AI Overviews / GEO
+    if (is_front_page()) {
+        $graph[] = [
+            '@type'      => 'FAQPage',
+            'mainEntity' => [
+                [
+                    '@type' => 'Question',
+                    'name'  => 'Apakah seluruh teknologi yang digunakan gratis & open-source?',
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Ya. PostgreSQL, MySQL, MongoDB, Redis, Elasticsearch, ClickHouse, RabbitMQ, Traefik, Kong OSS, Keycloak, dan semua framework memakai edisi open-source / gratis.'],
+                ],
+                [
+                    '@type' => 'Question',
+                    'name'  => 'Mengapa gambar dikonversi ke WebP?',
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Format WebP memangkas ukuran file 72%-91% dibanding JPG/PNG sehingga loading halaman jauh lebih ringan dan ramah Core Web Vitals / SEO.'],
+                ],
+                [
+                    '@type' => 'Question',
+                    'name'  => 'Apakah semua halaman & artikel tersimpan di database?',
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'Ya. Seluruh halaman Elementor, template Header/Footer/Sidebar, media WebP, dan artikel berita tersimpan penuh di MySQL (wp_cms_db).'],
+                ],
+            ],
+        ];
+    }
+
+    $schema = ['@context' => 'https://schema.org', '@graph' => $graph];
+    echo '<link rel="canonical" href="' . esc_url($canon_url) . '">' . "\n";
+    echo '<meta name="description" content="' . esc_attr($og_desc) . '">' . "\n";
+    echo '<link rel="alternate" hreflang="id" href="' . esc_url($canon_url) . '">' . "\n";
+    echo '<link rel="alternate" hreflang="en" href="' . esc_url(add_query_arg(['lang' => 'en'], $canon_url)) . '">' . "\n";
     echo '<link rel="alternate" hreflang="x-default" href="' . esc_url($site_url) . '">' . "\n";
     echo '<meta property="og:locale" content="id_ID">' . "\n";
     echo '<meta property="og:locale:alternate" content="en_US">' . "\n";
-    echo '<meta property="og:type" content="website">' . "\n";
+    echo '<meta property="og:type" content="' . ($is_single ? 'article' : 'website') . '">' . "\n";
     echo '<meta property="og:site_name" content="Compastian Group">' . "\n";
+    echo '<meta property="og:title" content="' . esc_attr($og_title) . '">' . "\n";
+    echo '<meta property="og:description" content="' . esc_attr($og_desc) . '">' . "\n";
+    echo '<meta property="og:url" content="' . esc_url($canon_url) . '">' . "\n";
     echo '<meta name="geo.region" content="ID-JI">' . "\n";
     echo '<meta name="geo.placename" content="Surabaya, Jawa Timur, Indonesia">' . "\n";
     echo '<meta name="geo.position" content="-7.2575;112.7521">' . "\n";
     echo '<meta name="ICBM" content="-7.2575, 112.7521">' . "\n";
-    echo '<meta property="og:image" content="' . esc_url($og_img) . '">' . "\n";
+    echo '<meta property="og:image" content="' . esc_url($page_img) . '">' . "\n";
     echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
-    echo '<meta name="twitter:image" content="' . esc_url($og_img) . '">' . "\n";
+    echo '<meta name="twitter:title" content="' . esc_attr($og_title) . '">' . "\n";
+    echo '<meta name="twitter:description" content="' . esc_attr($og_desc) . '">' . "\n";
+    echo '<meta name="twitter:image" content="' . esc_url($page_img) . '">' . "\n";
     echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>' . "\n";
     ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1038,67 +1117,367 @@ add_action('wp_footer', function () {
           });
         }
 
-        // ==================== BILINGUAL ID <-> EN (FLAGS + FULL-PAGE TRANSLATION) ====================
-        var idToEn = {
-          'Tentang': 'About', 'Visi': 'Vision', 'Layanan': 'Services', 'Produk': 'Products', 'Berita': 'News', 'Karier': 'Careers', 'Hubungi Kami': 'Contact Us',
-          'Home': 'Home', 'About': 'About', 'Vision': 'Vision', 'Services': 'Services', 'Products': 'Products', 'News': 'News', 'Careers': 'Careers', 'Contact Us': 'Contact Us',
+        // ==================== BILINGUAL ID <-> EN (TEXT-NODE TREEWALKER) ====================
+        // Uses WeakMap + TreeWalker(SHOW_TEXT) so EVERY text node (even inside nested spans/icons/cards/options)
+        // switches cleanly in BOTH directions (ID -> EN and EN -> ID) with zero drift.
+        var enDict = {
+          // Nav, Header & Footer
+          'Home': 'Home', 'Beranda': 'Home',
+          'Tentang': 'About', 'About': 'About',
+          'Visi': 'Vision', 'Vision': 'Vision',
+          'Layanan': 'Services', 'Services': 'Services',
+          'Produk': 'Products', 'Products': 'Products',
+          'Berita': 'News', 'News': 'News',
+          'Karier': 'Careers', 'Careers': 'Careers',
+          'Hubungi Kami': 'Contact Us', 'Contact Us': 'Contact Us',
+          'Company': 'Company', 'Perusahaan': 'Company',
+          'Ecosystem': 'Ecosystem', 'Ekosistem': 'Ecosystem',
+          'Contact': 'Contact', 'Kontak': 'Contact',
+          'About Us': 'About Us', 'Tentang Kami': 'About Us',
+          'Vision & Mission': 'Vision & Mission', 'Visi & Misi': 'Vision & Mission',
+          'News & Insights': 'News & Insights', 'Berita & Wawasan': 'News & Insights',
+          'Mulai Kemitraan': 'Start Partnership',
+          'Quick Navigation': 'Quick Navigation', 'Navigasi Cepat': 'Quick Navigation',
+          'Open Careers': 'Open Careers', 'Lowongan Karier': 'Open Careers',
+          'Contact & Partnership': 'Contact & Partnership', 'Kontak & Kemitraan': 'Contact & Partnership',
+          'Need a Demo?': 'Need a Demo?', 'Butuh Demo?': 'Need a Demo?',
+          'Book Call': 'Book Call', 'Jadwalkan Panggilan': 'Book Call',
+          'Privacy': 'Privacy', 'Privasi': 'Privacy',
+          'Security': 'Security', 'Keamanan': 'Security',
+          'API Status': 'API Status', 'Status API': 'API Status',
+          'Skip to content': 'Skip to content',
+          'All rights reserved': 'All rights reserved',
+          '© 2026 Compastian Group. All rights reserved. Built with WordPress + Elementor + PRO Elements.': '© 2026 Compastian Group. All rights reserved. Built with WordPress + Elementor + PRO Elements.',
+          'Jakarta, Indonesia': 'Surabaya, Indonesia',
+          'SLA Response < 24 Jam': 'SLA Response < 24 Hours',
+          'partnership@compastian.local • Response SLA < 24 jam kerja.': 'partnership@compastian.local • Response SLA < 24 business hours.',
+
+          // Eyebrows & Section Headings
+          'TENTANG KAMI': 'ABOUT US',
           'TENTANG COMPASTIAN GROUP': 'ABOUT COMPASTIAN GROUP',
+          'FOUNDER & ENGINEER': 'FOUNDER & ENGINEER',
+          'FOUNDER • COMPASTIAN GROUP': 'FOUNDER • COMPASTIAN GROUP',
+          'KENAPA HARUS SATU PAYUNG?': 'WHY ONE UMBRELLA?',
           'PRODUK & APLIKASI': 'PRODUCTS & APPLICATIONS',
           'KONTAK & KEMITRAAN': 'CONTACT & PARTNERSHIP',
           'KARIER': 'CAREERS',
-          'FOUNDER & ENGINEER': 'FOUNDER & ENGINEER',
-          'KENAPA HARUS SATU PAYUNG?': 'WHY ONE UMBRELLA?',
+          'ALUR IMPLEMENTASI': 'DELIVERY WORKFLOW',
+          'MARKETPLACE & COMMERCE': 'MARKETPLACE & COMMERCE',
+          'MARKETPLACE ECOSYSTEM & AI ANALYTICS': 'MARKETPLACE ECOSYSTEM & AI ANALYTICS',
+          'INFRASTRUKTUR & REALTIME': 'INFRASTRUCTURE & REALTIME',
+          'OPEN SOURCE CATALOG': 'OPEN SOURCE CATALOG',
+          'OUR SERVICES': 'OUR SERVICES',
+          'NEWS & INSIGHTS': 'NEWS & INSIGHTS',
+          'CAREERS AT COMPASTIAN': 'CAREERS AT COMPASTIAN',
+          'CONTACT & PARTNERSHIP': 'CONTACT & PARTNERSHIP',
+          'Membangun Ekosistem Digital Enterprise yang Terukur dan Cerdas': 'Building Scalable & Intelligent Enterprise Digital Ecosystems',
+          'Satu Perusahaan. Satu Arsitektur Digital Terpadu.': 'One Company. One Unified Digital Architecture.',
+          'Katalog Cepat, Pencarian Akurat & Checkout Transaksional': 'Fast Catalog, Accurate Search & Transactional Checkout',
+          'Polyglot Database & Pemrosesan Event Realtime': 'Polyglot Databases & Realtime Event Streaming',
+          'Kapabilitas Utama': 'Core Capabilities',
+          'Berita & Proyek Terbaru': 'Latest News & Projects',
+          'Pertanyaan Umum': 'Frequently Asked Questions',
+          'Siap Bermitra dengan Compastian Group?': 'Ready to Partner With Compastian Group?',
           'Seluruh Lini Bisnis, Layanan & Inovasi Digital Perusahaan': 'All Business Lines, Services & Digital Innovations',
           'Satu Payung untuk Semua Usaha, Layanan & Aplikasi yang Kami Bangun': 'One Umbrella for Every Venture, Service & Application',
+          'Satu Payung untuk Seluruh Lini Bisnis, Layanan & Inovasi Digital Perusahaan': 'One Umbrella for All Business Lines, Services & Digital Innovations',
           'Merapikan Proyek Klien, Usaha & Riset Teknologi di Satu Tempat': 'Organizing Client Work, Ventures & R&D Under One Roof',
+          'Merapikan Solusi Klien, Produk & R&D di Satu Tempat': 'Organizing Client Solutions, Products & R&D Under One Roof',
           'Apa Saja yang Dinaungi Compastian Group?': 'What Compastian Group Manages',
           'Beberapa Aplikasi Gratis yang Sudah Rilis': 'Featured Free Applications',
           'Punya Ide Website, Aplikasi, atau Bot Telegram?': 'Have a Website, App, or Telegram Bot Idea?',
+          'Rekayasa Sistem Enterprise & Marketplace End-to-End': 'End-to-End Enterprise & Marketplace Engineering',
+          'Artikel Teknis & Pembaruan Ekosistem': 'Engineering Stories & Ecosystem Updates',
+          'Produk Nyata dari Compastian Group': 'Real Products by Compastian Group',
+          'Aplikasi Gratis & Open Source': 'Free & Open-Source Apps',
+          'Produk Digital & Pemesanan Kustom': 'Digital Products & Custom Builds',
+          'Bangun Sistem Polyglot Nyata Bersama Kami': 'Build Real Polyglot Systems With Us',
+          'Posisi Terbuka (6 Role)': 'Open Positions (6 Roles)',
+          'Kirim Pesan kepada Kami': 'Send Us a Message',
+          'Kirim Lamaran Singkat': 'Quick Application',
+          'Perbandingan Modul Produk': 'Product Module Comparison',
+          '4 Tahap Implementasi Terukur': '4 Measurable Delivery Stages',
+          'Ingin Demo Langsung?': 'Want a Live Demo?',
+          'Siap Memulai Proyek Bersama Kami?': 'Ready to Start a Project With Us?',
+          'Arsitektur Nyata yang Berjalan, Bukan Sekadar Diagram': 'Real Working Architecture, Not Just Diagrams',
+          'Visi Kami': 'Our Vision', 'Misi Kami': 'Our Mission', 'Visi & Misi Kami': 'Our Vision & Mission',
+
+          // Counters & Stats
+          'Repository Independen': 'Independent Repositories',
+          'Microservices Terkelola': 'Managed Microservices',
+          'Database Open-Source': 'Open-Source Databases',
+          'Stack Bebas Lisensi': 'License-Free Stack',
+          'Lini Layanan Utama': 'Core Service Lines',
+          'Target Uptime API': 'Target API Uptime',
+          'Waktu Respons SLA': 'SLA Response Time',
           'Lini Usaha & Layanan': 'Business Lines & Services',
           'Aplikasi & Produk Rilis': 'Released Apps & Products',
           'Proyek Publik Open Source': 'Public Open-Source Projects',
           'Tersertifikasi BNSP': 'BNSP Certified',
+
+          // Services, Products, Cards & Buttons
           'Pembuatan Website': 'Website Engineering',
           'Aplikasi Web & Mobile': 'Web & Mobile Apps',
           'Bot Telegram & Otomatisasi': 'Telegram Bots & Automation',
           'Aplikasi Desktop': 'Desktop Applications',
           'Produk Digital': 'Digital Products',
           'Aplikasi Gratis untuk Publik': 'Free Public Applications',
-          'Produk Nyata dari Compastian Group': 'Real Products by Compastian Group',
-          'Aplikasi Gratis & Open Source': 'Free & Open-Source Apps',
-          'Produk Digital & Pemesanan Kustom': 'Digital Products & Custom Builds',
+          'Jelajahi Layanan': 'Explore Services',
+          'Lihat Produk': 'View Products',
+          'Lihat Semua Artikel': 'View All Articles',
           'Lihat Semua Proyek': 'View All Projects',
           'Lihat Portofolio Founder': 'View Founder Portfolio',
-          'Diskusikan Kebutuhan Anda': 'Discuss Your Requirements',
+          'Lihat Posisi Terbuka': 'View Open Roles',
+          'Tentang Compastian Group': 'About Compastian Group',
           'Hubungi Tim Kami': 'Contact Our Team',
+          'Diskusikan Kebutuhan Anda': 'Discuss Your Requirements',
           'Konsultasi Sekarang': 'Book Consultation',
+          'Jadwalkan Demo': 'Schedule a Demo',
+          'Kirim Lamaran': 'Submit Application',
+          'Kirim Pesan': 'Send Message',
           'Buka Produk ↗': 'Open Product ↗',
           'Detail Artikel →': 'Read Article →',
           'Baca Artikel →': 'Read Article →',
-          'Perbandingan Modul Produk': 'Product Module Comparison',
-          '4 Tahap Implementasi Terukur': '4 Measurable Delivery Stages',
-          'Lihat Posisi Terbuka': 'View Open Roles',
-          'Kirim Lamaran Singkat': 'Quick Application',
-          'Kirim Lamaran': 'Submit Application',
-          'Kirim Pesan': 'Send Message',
-          'Ingin Demo Langsung?': 'Want a Live Demo?',
-          'Jadwalkan Demo': 'Schedule a Demo',
-          'Siap Memulai Proyek Bersama Kami?': 'Ready to Start a Project With Us?',
-          'Pertanyaan Umum': 'Frequently Asked Questions',
-          'Lamar Posisi →': 'Apply Now →'
-        };
-        var enToId = {
-          'About': 'Tentang', 'Vision': 'Visi', 'Services': 'Layanan',
-          'Products': 'Produk', 'News': 'Berita', 'Careers': 'Karier', 'Contact Us': 'Hubungi Kami',
-          'Explore Services': 'Jelajahi Layanan', 'View All Articles': 'Lihat Semua Artikel',
-          'Latest News & Insights': 'Berita & Proyek Terbaru', 'Core Capabilities': 'Kapabilitas Utama',
-          'Frequently Asked Questions': 'Pertanyaan Umum', 'Ready to Partner With Compastian Group?': 'Siap Bermitra dengan Compastian Group?',
-          'Contact & Partnership': 'Kontak & Kemitraan', 'WHO WE ARE': 'TENTANG KAMI',
-          'One Company. One Unified Digital Architecture.': 'Satu Perusahaan. Satu Arsitektur Digital Terpadu.',
-          'About Compastian Group': 'Tentang Compastian Group', 'View Products': 'Lihat Produk',
-          'Send Us a Message': 'Kirim Pesan kepada Kami', 'Open Positions (6 Roles)': 'Posisi Terbuka (6 Role)'
+          'Lamar Posisi →': 'Apply Now →',
+          'Buka Website D-Slim': 'Open D-Slim Website',
+          'Lihat Kode Sumber di GitHub →': 'View Source Code on GitHub →',
+          'GitHub Profile ↗': 'GitHub Profile ↗',
+          'Discovery & ADR:': 'Discovery & ADR:',
+          'Foundation & Security:': 'Foundation & Security:',
+          'Build & Integration:': 'Build & Integration:',
+          'Observe & Scale:': 'Observe & Scale:',
+          'Implementasi ERP & CRM': 'ERP & CRM Implementation',
+          'Kemitraan Marketplace': 'Marketplace Partnership',
+          'Karier / Lainnya': 'Careers / Other',
+          'Direct Email': 'Direct Email',
+          'Enterprise Inquiry': 'Enterprise Inquiry',
+          'Marketplace Partnership': 'Marketplace Partnership',
+          'Remote-First': 'Remote-First',
+          'Modern Tech Stack': 'Modern Tech Stack',
+          'Learning Budget': 'Learning Budget',
+          'Health & Wellness': 'Health & Wellness',
+
+          // Form Labels & Tables
+          'Nama Lengkap': 'Full Name',
+          'Nama / Perusahaan': 'Name / Company',
+          'Email Bisnis': 'Business Email',
+          'Posisi': 'Position',
+          'Topik': 'Topic',
+          'Pesan': 'Message',
+          'Link GitHub / Portofolio': 'GitHub / Portfolio Link',
+          'Tech Stack': 'Tech Stack', 'Database': 'Database', 'Lisensi': 'License', 'Open Source': 'Open Source',
+
+          // About Page Content
+          'Compastian Group adalah wadah yang menaungi seluruh pekerjaan, layanan pembuatan aplikasi, produk digital, hingga aplikasi gratis untuk publik di bawah pengelolaan resmi Compastian Group.': 'Compastian Group is the unified organization housing custom application services, digital products, and free public applications under official Compastian Group management.',
+          'Mulai dari jasa pembuatan aplikasi untuk klien, penjualan produk digital, unit proyek fleksibel, sampai aplikasi gratis yang bisa dipakai siapa saja.': 'From custom client applications and digital products to flexible project units and free public apps.',
+          'Mulai dari jasa pembuatan aplikasi untuk klien, penjualan produk digital, pekerjaan sampingan, sampai aplikasi gratis yang bisa dipakai siapa saja.': 'From custom client applications and digital products to flexible project units and free public apps.',
+          'Sebelumnya proyek jasa, eksperimen pribadi, dan aplikasi gratis tersebar di banyak akun dan folder tanpa rumah yang jelas. Compastian Group hadir untuk menyatukan identitas, dokumentasi, dan standar teknisnya supaya lebih rapi dan mudah dikenal.': 'Previously, client services, R&D experiments, and free apps were scattered across separate accounts. Compastian Group unifies their identity, documentation, and engineering standards under one roof.',
+          'Prinsipnya tetap sederhana: aplikasi harus cepat, hemat sumber daya, dan benar-benar terpakai oleh penggunanya.': 'Our principle stays simple: software should be fast, lightweight, and genuinely useful.',
+          'Fokus utama berada pada performa ringan, keamanan yang rapi, otomatisasi alur kerja, dan ekosistem teknologi open-source.': 'Our core focus is lightweight performance, clean security, workflow automation, and open-source ecosystems.',
+          'Membangun dan mengelola berbagai layanan digital di bawah payung': 'Building and operating digital services under',
+          ': mulai dari website, aplikasi web & mobile, bot Telegram, desktop app, produk digital, hingga aplikasi gratis untuk pengguna umum seperti': ': spanning websites, web & mobile apps, Telegram bots, desktop apps, digital products, and free public utilities like',
+          'Company profile, landing page, sistem informasi, toko online, dan optimasi SEO.': 'Company profiles, landing pages, information systems, online stores, and SEO optimization.',
+          'Aplikasi Android (Kotlin / React Native Expo), dashboard admin, dan portal pelanggan.': 'Android apps (Kotlin / React Native Expo), admin dashboards, and customer portals.',
+          'Bot layanan otomatis, webhook pipelines, scraping, Selenium, dan Puppeteer.': 'Automated service bots, webhook pipelines, scraping, Selenium, and Puppeteer.',
+          'Tool produktivitas dan utilitas desktop ringan untuk kebutuhan kerja harian.': 'Lightweight desktop productivity tools and utilities for daily workflows.',
+          'Penjualan produk digital seperti utilitas game, template web, dan tool kustom.': 'Digital products including game utilities, web templates, and custom tools.',
+          'Berbagi aplikasi ringan bebas iklan seperti TVKu, D-Slim, Ketuk2x, dan Classic Project Web.': 'Lightweight ad-free apps such as TVKu, D-Slim, Ketuk2x, and Classic Project Web.',
+          'Langsung ngobrol lewat halaman kontak atau kunjungi portofolio pribadi di danuseptiadi.my.id.': 'Reach out via the contact page or visit the founder portfolio at danuseptiadi.my.id.',
+          'Surabaya, Indonesia • BNSP Certified Developer': 'Surabaya, Indonesia • BNSP Certified Developer',
+          'Fullstack Developer, Rust & Automation Engineer • Surabaya, Indonesia • BNSP Certified': 'Fullstack Developer, Rust & Automation Engineer • Surabaya, Indonesia • BNSP Certified',
+          ', dan': ', and',
+
+          // Home Page Content
+          'Compastian Group menyatukan Marketplace multi-modul, ERP, CRM, Commerce Engine, Realtime Streaming, dan AI Analytics di atas': 'Compastian Group unifies multi-module Marketplace, ERP, CRM, Commerce Engine, Realtime Streaming, and AI Analytics across',
+          '19 microservices open-source': '19 open-source microservices',
+          '6 database gratis': '6 free databases',
+          'Setiap microservice berjalan terisolasi (': 'Each microservice runs in isolation (',
+          '1 proses = 1 container': '1 process = 1 container',
+          ') di belakang Kong API Gateway & Traefik, lengkap dengan segmentasi jaringan zero-trust dan observability terpusat.': ') behind Kong API Gateway & Traefik, with zero-trust network segmentation and centralized observability.',
+          '(Go Gin), katalog dinamis': '(Go Gin), dynamic catalog',
+          ', serta transaksi ACID Order, Inventory & Billing berbasis': ', plus ACID Order, Inventory & Billing transactions on',
+          'terhubung ke pencarian': 'connected to',
+          'mendistribusikan event bisnis ke': 'distributes business events to',
+          'untuk diproses ke': 'to be processed into',
+          '(OLAP AI Analytics) dan didorong live ke dashboard via WebSocket.': '(OLAP AI Analytics) and pushed live to dashboards via WebSocket.',
+          'Unified Digital Enterprise Ecosystem — Marketplace, ERP, CRM, Realtime Streaming, dan AI Analytics berbasis 19 microservices open-source & 6 database gratis.': 'Unified Digital Enterprise Ecosystem — Marketplace, ERP, CRM, Realtime Streaming, and AI Analytics powered by 19 open-source microservices & 6 free databases.',
+          'Next.js, NestJS + MongoDB, Spring Boot.': 'Next.js, NestJS + MongoDB, Spring Boot.',
+          'FastAPI + ClickHouse untuk prediksi & rekomendasi.': 'FastAPI + ClickHouse for forecasting & recommendations.',
+          'Laravel 12 + Keycloak OIDC terpusat.': 'Centralized Laravel 12 + Keycloak OIDC.',
+          'Go Gin, Rust Tokio, & ASP.NET Core 10.': 'Go Gin, Rust Tokio, & ASP.NET Core 10.',
+          'Apakah seluruh teknologi yang digunakan gratis & open-source?': 'Are all technologies used free & open-source?',
+          'Mengapa gambar dikonversi ke WebP?': 'Why are images converted to WebP?',
+          'Apakah semua halaman & artikel tersimpan di database?': 'Are all pages & articles stored in the database?',
+          'Ya. PostgreSQL, MySQL, MongoDB, Redis, Elasticsearch, ClickHouse, RabbitMQ, Traefik, Kong OSS, Keycloak, dan semua framework memakai edisi open-source / gratis.': 'Yes. PostgreSQL, MySQL, MongoDB, Redis, Elasticsearch, ClickHouse, RabbitMQ, Traefik, Kong OSS, Keycloak, and every framework run on free/open-source editions.',
+          'Format WebP memangkas ukuran file 72%–91% dibanding JPG/PNG sehingga loading halaman jauh lebih ringan dan ramah Core Web Vitals / SEO.': 'WebP cuts image sizes by 72%–91% compared to JPG/PNG for faster loading and better Core Web Vitals / SEO.',
+          'Ya. Seluruh halaman Elementor, template Header/Footer/Sidebar, media WebP, dan artikel berita tersimpan penuh di MySQL (': 'Yes. All Elementor pages, Header/Footer/Sidebar templates, WebP media, and news articles are stored directly in MySQL (',
+
+          // Services Page Content
+          'Dari integrasi ERP inti hingga pipeline AI Analytics real-time — dirancang modular, open-source, dan siap produksi.': 'From core ERP integration to real-time AI Analytics pipelines — modular, open-source, and production-ready.',
+          'Implementasi Identity, Organization, HR, CRM, dan Administration berbasis Laravel 12 + Keycloak OIDC.': 'Identity, Organization, HR, CRM, and Administration built on Laravel 12 + Keycloak OIDC.',
+          'Katalog multi-vendor NestJS + MongoDB, checkout ACID Order/Inventory/Billing dengan Spring Boot.': 'Multi-vendor NestJS + MongoDB catalog with ACID Order/Inventory/Billing checkout on Spring Boot.',
+          'Demand forecasting, rekomendasi produk, anomaly/fraud detection dengan FastAPI + ClickHouse.': 'Demand forecasting, product recommendations, and anomaly/fraud detection with FastAPI + ClickHouse.',
+          'Full-text Elasticsearch search, HMAC webhook verification, dan adapter logistik (Go Gin).': 'Full-text Elasticsearch search, HMAC webhook verification, and logistics adapters (Go Gin).',
+          'RabbitMQ consumer throughput tinggi & live WebSocket order tracking berbasis Rust Tokio.': 'High-throughput RabbitMQ consumers & live WebSocket order tracking on Rust Tokio.',
+          'Ekspor laporan settlement, pajak, dan audit dokumen PDF/CSV berbasis ASP.NET Core 10.': 'Settlement, tax, and PDF/CSV audit report exports built on ASP.NET Core 10.',
+          'Ceritakan kebutuhan sistem Anda — tim kami akan merespons dalam < 24 jam kerja.': 'Tell us about your system needs — our team will respond within 24 business hours.',
+          'pemetaan bounded context, kontrak OpenAPI/AsyncAPI, dan kepemilikan DB.': 'bounded context mapping, OpenAPI/AsyncAPI contracts, and DB ownership.',
+          'Docker multi-container, Kong/Traefik, Keycloak OIDC, CI/CD.': 'multi-container Docker, Kong/Traefik, Keycloak OIDC, and CI/CD.',
+          'pengembangan per service, unit/integration testing, & RabbitMQ events.': 'per-service implementation, unit/integration testing, and RabbitMQ events.',
+          'Prometheus, Grafana, Loki, backup drill, dan readiness production.': 'Prometheus, Grafana, Loki, backup drills, and production readiness.',
+
+          // Products Page Content
+          'Kumpulan aplikasi gratis, utilitas Android, dan proyek open-source yang sudah dirilis dan dapat langsung digunakan, ditambah layanan & produk digital kustom.': 'A collection of free applications, Android utilities, and open-source projects ready to use, alongside custom digital products and services.',
+          'Selain aplikasi gratis di atas, kami juga menyediakan jasa pembuatan website, aplikasi web/mobile, bot Telegram, desktop app, dan produk digital sesuai kebutuhan.': 'Beyond our free apps, we provide website engineering, web/mobile applications, Telegram bots, desktop apps, and tailored digital products.',
+          'Aplikasi streaming TV Indonesia super ringan (1,41 MB) untuk STB RAM 1 GB & Android TV. Langsung fullscreen, bebas iklan.': 'Ultra-lightweight Indonesian TV streaming app (1.41 MB) for 1 GB RAM STBs & Android TV. Instant fullscreen, ad-free.',
+          'Kompres foto, video, PDF, Office & ZIP langsung di HP (2,01 GB → 450 MB, hemat 78,1%). Gratis & bebas iklan.': 'Compress photos, videos, PDFs, Office docs & ZIPs locally on your phone (2.01 GB → 450 MB, 78.1% saved). Free & ad-free.',
+          'Nyalakan & matikan layar tanpa tombol power (36,4 KB). Tanpa root, bebas iklan, aman bersama mobile banking.': 'Turn your screen on & off without the power button (36.4 KB). No root, ad-free, safe with mobile banking.',
+          'Catatan keuangan offline-first dengan multi-mata uang, kalkulator kurs, dan FX Radar XAUUSD.': 'Offline-first finance tracker with multi-currency support, exchange calculator, and XAUUSD FX Radar.',
+          'Antarmuka visual untuk merangkai pipeline tugas & otomatisasi modular langsung di browser.': 'Visual interface to build modular task pipelines & automation workflows directly in the browser.',
+          'Katalog & showcase terpadu untuk berbagai inisiatif emulasi retro.': 'Unified catalog & showcase for retro emulation initiatives.',
+
+          // Careers Page Content
+          'Kami mencari engineer yang suka membangun arsitektur nyata, rapi, dan terukur di lingkungan remote-friendly.': 'We seek engineers who enjoy building real, clean, scalable systems in a remote-friendly environment.',
+          'Kerja fleksibel lintas kota dengan komunikasi asinkron yang jelas.': 'Flexible cross-city remote work with clear async communication.',
+          'Pengalaman langsung dengan Go, Rust, Java 21, .NET 10, & AI.': 'Hands-on experience with Go, Rust, Java 21, .NET 10, & AI.',
+          'Dukungan sertifikasi, buku teknis, dan kontribusi open-source.': 'Support for certifications, technical books, and open-source work.',
+          'Asuransi kesehatan & cuti tahunan yang layak.': 'Health insurance & generous annual leave.',
+          'Bangun integration gateway HMAC, search API Elasticsearch, dan event processor RabbitMQ berlatensi rendah.': 'Build HMAC integration gateways, Elasticsearch search APIs, and low-latency RabbitMQ event processors.',
+          'Kelola transaksi Order, Inventory locking, dan Billing dengan PostgreSQL, MySQL, serta pola Saga.': 'Manage Order transactions, Inventory locking, and Billing with PostgreSQL, MySQL, and Saga patterns.',
+          'Kembangkan Identity, HR, CRM API di Laravel 12 serta storefront Next.js 16 dan dashboard React.': 'Develop Identity, HR, and CRM APIs in Laravel 12 alongside Next.js 16 storefront and React dashboard.',
+          'Rancang pipeline forecasting, rekomendasi produk, dan deteksi anomali transaksi marketplace.': 'Design forecasting pipelines, product recommendations, and marketplace anomaly detection.',
+          'Bangun API reporting, ekspor dokumen PDF/CSV, dan audit kepatuhan di atas PostgreSQL.': 'Build reporting APIs, PDF/CSV exports, and compliance audits on PostgreSQL.',
+          'Kelola multi-container Docker, Kong, Traefik, Keycloak OIDC, Prometheus, Grafana & Loki.': 'Manage multi-container Docker, Kong, Traefik, Keycloak OIDC, Prometheus, Grafana & Loki.',
+
+          // Contact Page Content
+          'Hubungi kami untuk kemitraan marketplace, implementasi ERP, atau kolaborasi AI Analytics.': 'Contact us for marketplace partnerships, ERP implementations, or AI Analytics collaboration.',
+          'Hubungi tim Compastian Group untuk kemitraan marketplace, implementasi ERP, maupun kolaborasi teknologi.': 'Contact the Compastian Group team for marketplace partnerships, ERP implementations, or technology collaboration.',
+          'Onboarding seller, integrasi katalog, dan kemitraan ekosistem.': 'Seller onboarding, catalog integration, and ecosystem partnerships.',
+          'Implementasi ERP, HR, CRM, dan AI Analytics kustom.': 'Custom ERP, HR, CRM, and AI Analytics implementations.',
+          'Diskusikan arsitektur Marketplace & AI Analytics bersama tim kami.': 'Discuss Marketplace & AI Analytics architecture with our team.',
+
+          // News & Article Content
+          'Artikel teknis, pembaruan arsitektur, dan studi kasus dari tim Compastian Group.': 'Technical articles, architecture updates, and case studies from Compastian Group.',
+          'Kumpulan artikel arsitektur microservices, polyglot database, marketplace commerce, dan AI analytics.': 'Technical articles on microservices architecture, polyglot databases, marketplace commerce, and AI analytics.',
+          'D-Slim: Kompres Foto, Video, dan Dokumen Langsung di HP Tanpa Server': 'D-Slim: Compress Photos, Videos, and Documents Offline on Android',
+          'Di pengujian langsung, file 2,01 GB turun jadi 450,93 MB (hemat 78,1%). Semua proses jalan di HP Android, gratis, dan bebas iklan.': 'In real-world tests, 2.01 GB shrunk to 450.93 MB (78.1% saved). Processed locally on Android, free and ad-free.',
+          'TVKu: Aplikasi Streaming TV Indonesia 1,41 MB untuk Android TV dan STB': 'TVKu: 1.41 MB Indonesian TV Streaming App for Android TV & STB',
+          'Dirancang khusus untuk STB RAM 1 GB dan Android TV. Langsung fullscreen, pindah channel pakai CH+/CH- seperti TV biasa, dan tanpa iklan.': 'Built for 1 GB RAM STBs and Android TV. Instant fullscreen, CH+/CH- channel switching, and completely ad-free.',
+          'Ketuk2x: Nyalakan dan Matikan Layar Tanpa Tombol Power (Hanya 36,4 KB)': 'Ketuk2x: Wake and Lock Your Screen Without the Power Button (36.4 KB)',
+          'Ukurannya 36,4 KB, tidak butuh root, bebas iklan, dan aman dipakai bareng aplikasi mobile banking.': 'Only 36.4 KB, no root required, ad-free, and safe to use alongside mobile banking apps.',
+          'MyNotes: Catatan Keuangan Offline Multi-Mata Uang dengan React Native dan SQLite': 'MyNotes: Offline Multi-Currency Finance Tracker with React Native & SQLite',
+          'Aplikasi offline-first pakai React Native (Expo) dan SQLite untuk catat pengeluaran, kalkulator kurs, dan FX Radar XAUUSD.': 'Offline-first app built with React Native (Expo) and SQLite for expense tracking, FX conversion, and XAUUSD FX Radar.',
+          'Automation Builder: Antarmuka Visual untuk Merancang Pipeline Tugas': 'Automation Builder: Visual Interface for Designing Task Pipelines',
+          'Antarmuka web untuk menyusun alur otomatisasi dan pipeline tugas modular secara visual.': 'Web interface for visually composing automation flows and modular task pipelines.',
+          'Classic Project Web: Katalog Inisiatif Emulasi Retro': 'Classic Project Web: Retro Emulation Initiatives Catalog',
+          'Halaman katalog dan showcase untuk proyek-proyek emulasi retro dalam satu tempat yang rapi.': 'Clean catalog and showcase for retro emulation projects in one place.',
+          'Kebanyakan aplikasi kompres file meminta kita mengunggah foto, video, atau dokumen kantor ke server mereka dulu. Cara itu makan kuota, terasa lambat saat koneksi jelek, dan bikin file pribadi mampir ke komputer orang lain.': 'Most file compressors upload your photos, videos, and office documents to remote servers. That wastes mobile data, slows down on weak connections, and exposes private files.',
+          'dibuat supaya semua proses kompresi berjalan di HP sendiri.': 'is built so every compression job runs locally on your phone.',
+          'Kenapa tetap offline': 'Why keep it offline',
+          'Apa saja yang bisa diperkecil': 'What can be compressed',
+          'Siapa yang cocok memakai': 'Who it is built for',
+          'Tidak perlu koneksi internet saat memproses file.': 'No internet connection required while processing files.',
+          'Dokumen kerja dan foto keluarga tidak pernah keluar dari perangkat.': 'Work documents and family photos never leave your device.',
+          'Gratis digunakan tanpa iklan yang mengganggu layar.': 'Completely free with zero intrusive ads.',
+          'D-Slim mendukung foto, video, audio, PDF, dokumen Office, dan arsip ZIP dalam satu aplikasi Android. Pada pengujian nyata dengan kumpulan file campuran sebesar': 'D-Slim supports photos, videos, audio, PDFs, Office documents, and ZIP archives in one Android app. In real-world testing with mixed files totaling',
+          ', hasil kompresinya turun menjadi': ', output size dropped to',
+          '— hemat ruang sekitar': '— saving approximately',
+          'Cocok buat pengguna Android dengan ruang penyimpanan terbatas, pelajar yang sering mengirim PDF tugas, atau siapa saja yang ingin merapikan galeri dan folder unduhan tanpa berlangganan aplikasi berbayar.': 'Ideal for Android users with limited storage, students submitting PDFs, or anyone tidying up galleries and downloads without paying for subscriptions.',
+
+          // Misc Connectors
+          'dan': 'and',
+          'di atas': 'on top of'
         };
 
+        var idDict = {
+          // Nav, Header & Footer (EN -> ID)
+          'Home': 'Beranda', 'About': 'Tentang', 'Vision': 'Visi', 'Services': 'Layanan',
+          'Products': 'Produk', 'News': 'Berita', 'Careers': 'Karier', 'Contact Us': 'Hubungi Kami',
+          'Company': 'Perusahaan', 'Ecosystem': 'Ekosistem', 'Contact': 'Kontak',
+          'About Us': 'Tentang Kami', 'Vision & Mission': 'Visi & Misi', 'News & Insights': 'Berita & Wawasan',
+          'Quick Navigation': 'Navigasi Cepat', 'Open Careers': 'Lowongan Karier',
+          'Contact & Partnership': 'Kontak & Kemitraan', 'Need a Demo?': 'Butuh Demo?',
+          'Book Call': 'Jadwalkan Panggilan', 'Privacy': 'Privasi', 'Security': 'Keamanan',
+          'API Status': 'Status API', 'Skip to content': 'Lompat ke konten',
+          'All rights reserved': 'Hak cipta dilindungi',
+          '© 2026 Compastian Group. All rights reserved. Built with WordPress + Elementor + PRO Elements.': '© 2026 Compastian Group. Hak cipta dilindungi. Dibangun dengan WordPress + Elementor + PRO Elements.',
+          'Jakarta, Indonesia': 'Surabaya, Indonesia',
+          'Unified Digital Enterprise Ecosystem': 'Ekosistem Digital Enterprise Terpadu',
+
+          // Eyebrows & Section Headings (EN -> ID)
+          'OUR SERVICES': 'LAYANAN KAMI',
+          'NEWS & INSIGHTS': 'BERITA & WAWASAN',
+          'CAREERS AT COMPASTIAN': 'KARIER DI COMPASTIAN',
+          'CONTACT & PARTNERSHIP': 'KONTAK & KEMITRAAN',
+          'OPEN SOURCE CATALOG': 'KATALOG OPEN SOURCE',
+          'MARKETPLACE ECOSYSTEM & AI ANALYTICS': 'EKOSISTEM MARKETPLACE & ANALITIK AI',
+          'FOUNDER & ENGINEER': 'PENDIRI & INSINYUR',
+          'FOUNDER • COMPASTIAN GROUP': 'PENDIRI • COMPASTIAN GROUP',
+          'Let’s Build Something Impactful Together': 'Mari Bangun Sesuatu yang Berdampak Bersama',
+          'Direct Email': 'Email Langsung',
+          'Enterprise Inquiry': 'Pertanyaan Enterprise',
+          'Marketplace Partnership': 'Kemitraan Marketplace',
+          'Remote-First': 'Remote-First (Kerja Jarak Jauh)',
+          'Modern Tech Stack': 'Teknologi Modern',
+          'Learning Budget': 'Anggaran Belajar',
+          'Health & Wellness': 'Kesehatan & Kesejahteraan',
+          'Discovery & ADR:': 'Riset & ADR:',
+          'Foundation & Security:': 'Fondasi & Keamanan:',
+          'Build & Integration:': 'Pengembangan & Integrasi:',
+          'Observe & Scale:': 'Observabilitas & Skala:',
+          'GitHub Profile ↗': 'Profil GitHub ↗',
+          'Open Source': 'Sumber Terbuka',
+          'Automation': 'Otomatisasi',
+          'Mobile & Finance': 'Mobile & Keuangan',
+          'Core Capabilities': 'Kapabilitas Utama',
+          'Explore Services': 'Jelajahi Layanan',
+          'Start Partnership': 'Mulai Kemitraan',
+          'Read Article →': 'Baca Artikel →',
+          'Apply Now →': 'Lamar Posisi →',
+          'Frequently Asked Questions': 'Pertanyaan Umum',
+          'Latest News & Insights': 'Berita & Proyek Terbaru',
+
+          // WordPress Comment Form (EN -> ID)
+          'Leave a Reply': 'Tinggalkan Komentar',
+          'Your email address will not be published.': 'Alamat email Anda tidak akan dipublikasikan.',
+          'Required fields are marked': 'Kolom wajib ditandai',
+          'Comment': 'Komentar',
+          'Name': 'Nama',
+          'Website': 'Situs Web',
+          'Save my name, email, and website in this browser for the next time I comment.': 'Simpan nama, email, dan situs web saya di peramban ini untuk komentar berikutnya.',
+          'Cancel reply': 'Batalkan balasan',
+
+          // Page Titles (EN -> ID)
+          'About Us – Compastian Group': 'Tentang Kami – Compastian Group',
+          'Services – Compastian Group': 'Layanan – Compastian Group',
+          'Products – Compastian Group': 'Produk – Compastian Group',
+          'News & Insights – Compastian Group': 'Berita & Wawasan – Compastian Group',
+          'Careers – Compastian Group': 'Karier – Compastian Group',
+          'Contact & Partnership – Compastian Group': 'Kontak & Kemitraan – Compastian Group',
+          'Compastian Group – Unified Digital Enterprise Ecosystem': 'Compastian Group – Ekosistem Digital Enterprise Terpadu'
+        };
+
+        var titleEn = {
+          'About Us – Compastian Group': 'About Us – Compastian Group',
+          'Services – Compastian Group': 'Services – Compastian Group',
+          'Products – Compastian Group': 'Products – Compastian Group',
+          'News & Insights – Compastian Group': 'News & Insights – Compastian Group',
+          'Careers – Compastian Group': 'Careers – Compastian Group',
+          'Contact & Partnership – Compastian Group': 'Contact & Partnership – Compastian Group',
+          'Compastian Group – Unified Digital Enterprise Ecosystem': 'Compastian Group – Unified Digital Enterprise Ecosystem',
+          'D-Slim: Kompres Foto, Video, dan Dokumen Langsung di HP Tanpa Server – Compastian Group': 'D-Slim: Compress Photos, Videos, and Documents Offline on Android – Compastian Group'
+        };
+
+        var placeholderEn = {
+          'Nama Anda': 'Your Name',
+          'PT Contoh Nusantara': 'Acme Corp',
+          'bisnis@perusahaan.com': 'business@company.com',
+          'Ceritakan kebutuhan atau pertanyaan Anda...': 'Tell us about your project or inquiry...'
+        };
+
+        var origNodes = new WeakMap();
+        var origPlaceholders = new WeakMap();
+        var origTitle = document.title;
         var saved = new URLSearchParams(window.location.search).get('lang') || localStorage.getItem('cg_lang') || 'id';
         if (saved !== 'en' && saved !== 'id') saved = 'id';
 
@@ -1108,12 +1487,56 @@ add_action('wp_footer', function () {
           document.querySelectorAll('.cg-lang-btn').forEach(function (b) {
             b.classList.toggle('active', b.dataset.lang === lang);
           });
-          var map = lang === 'en' ? idToEn : enToId;
-          document.querySelectorAll('a, button, h1, h2, h3, h4, h5, h6, .elementor-button-text, .elementor-counter-title, .cg-news-more, .cg-news-title').forEach(function (el) {
-            if (el.classList.contains('cg-lang-btn') || el.closest('.cg-lang-switch') || el.children.length > 0) return;
-            if (!el.dataset.cgOrig) el.dataset.cgOrig = el.textContent.trim();
-            var orig = el.dataset.cgOrig;
-            el.textContent = map[orig] || orig;
+          // Keep document title synchronized
+          if (lang === 'en') {
+            document.title = titleEn[origTitle] || origTitle;
+          } else {
+            document.title = idDict[origTitle] || origTitle;
+          }
+          var map = lang === 'en' ? enDict : idDict;
+          var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+            acceptNode: function (node) {
+              var parent = node.parentElement;
+              if (!parent) return NodeFilter.FILTER_REJECT;
+              var tag = parent.tagName;
+              if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'CODE' || tag === 'PRE') {
+                return NodeFilter.FILTER_REJECT;
+              }
+              if (parent.closest('.cg-lang-switch')) return NodeFilter.FILTER_REJECT;
+              return node.nodeValue && node.nodeValue.trim().length > 0
+                ? NodeFilter.FILTER_ACCEPT
+                : NodeFilter.FILTER_SKIP;
+            }
+          });
+          var n;
+          while ((n = walker.nextNode())) {
+            if (!origNodes.has(n)) origNodes.set(n, n.nodeValue);
+            var raw = origNodes.get(n);
+            var trimmed = raw.trim();
+            if (map[trimmed]) {
+              n.nodeValue = raw.replace(trimmed, map[trimmed]);
+            } else {
+              var out = raw;
+              if (lang === 'en') {
+                out = out.replace('Compastian Group menyatukan Marketplace multi-modul, ERP, CRM, Commerce Engine, Realtime Streaming, dan AI Analytics di atas', 'Compastian Group unifies multi-module Marketplace, ERP, CRM, Commerce Engine, Realtime Streaming, and AI Analytics across');
+                out = out.replace('Setiap perubahan order dan aktivitas pengguna mengalir sebagai event ke RabbitMQ, dikonsumsi oleh Rust Tokio Event Processor, dan disimpan secara batch di ClickHouse. FastAPI kemudian menyajikan endpoint AI inference & KPI real-time.', 'Every order change and user event flows into RabbitMQ, is processed by Rust Tokio, and stored in ClickHouse so FastAPI can serve real-time AI inference & KPIs.');
+                out = out.replace('dan AI Analytics berbasis 19 microservices open-source & 6 database gratis.', 'and AI Analytics powered by 19 open-source microservices & 6 free databases.');
+                out = out.replace('hemat ruang sekitar', 'saving approximately');
+                out = out.replace('Jakarta, Indonesia', 'Surabaya, Indonesia');
+                out = out.replace('Response SLA < 24 jam kerja.', 'Response SLA < 24 business hours.');
+              } else {
+                out = out.replace('All rights reserved.', 'Hak cipta dilindungi.');
+                out = out.replace('Built with WordPress + Elementor + PRO Elements.', 'Dibangun dengan WordPress + Elementor + PRO Elements.');
+                out = out.replace('Jakarta, Indonesia', 'Surabaya, Indonesia');
+              }
+              n.nodeValue = out;
+            }
+          }
+          // Translate form placeholders cleanly
+          document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function (inp) {
+            if (!origPlaceholders.has(inp)) origPlaceholders.set(inp, inp.getAttribute('placeholder'));
+            var o = origPlaceholders.get(inp);
+            inp.setAttribute('placeholder', lang === 'en' ? (placeholderEn[o] || o) : o);
           });
         }
 
