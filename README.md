@@ -12,6 +12,18 @@ Built with **100% free / open-source plugins and infrastructure**, **Obsidian & 
 
 ---
 
+## Screenshots
+
+| Home (Sunset HQ & Optical Glass) | About Us & Ecosystem Overview |
+| :---: | :---: |
+| ![Home](./docs/screenshots/home-id.jpg) | ![About Us](./docs/screenshots/about.jpg) |
+| **Services & Architecture** | **Real Open-Source Products** |
+| ![Services](./docs/screenshots/services.jpg) | ![Products](./docs/screenshots/products.jpg) |
+| **News & Open-Source Projects** | **Single Article (`BlogPosting` Schema)** |
+| ![News & Insights](./docs/screenshots/news.jpg) | ![D-Slim Article](./docs/screenshots/d-slim-article.jpg) |
+
+---
+
 ## Key Features
 
 - **Reusable Elementor Theme Builder Templates (MySQL):**
@@ -48,13 +60,13 @@ docker compose up -d --build
 - **REST Health:** `http://localhost:8082/wp-json/compastian/v1/health`
 - **GEO Summary:** `http://localhost:8082/llms.txt`
 
-## Release Bundle (`v1.0.0`)
+## Release Bundle (`v0.1.0`)
 
 Each GitHub Release attaches a clean `.tar.gz` archive containing the **Docker configuration, custom MU-plugins, theme, provisioning scripts, WebP media assets, `llms.txt`, and `robots.txt`** (no secrets, no WordPress core bloat).
 
 ```bash
-tar -xzf compastian-company-profile-docker-v1.0.0.tar.gz
-cd company-profile-wordpress-mysql
+tar -xzf compastian-company-profile-docker-v0.1.0.tar.gz
+cd company-profile-wordpress-mysql-0.1.0
 cp .env.example .env
 docker compose up -d
 ```
