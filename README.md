@@ -26,6 +26,23 @@ Built with **100% free / open-source plugins and infrastructure**, **Obsidian & 
 
 ---
 
+## Business Process Flow
+
+```mermaid
+flowchart LR
+    Visitor(["Public Visitor / Googlebot / AI Crawler"]) --> WP["WordPress 7.2 + Elementor<br/>(MySQL wp_cms_db)"]
+    WP -->|"ID / EN Switch"| I18N["TreeWalker Bilingual Engine<br/>(?cg_lang=en / id)"]
+    WP -->|"JSON-LD @graph + llms.txt"| SEO["SEO & GEO Indexing<br/>(Organization, BlogPosting, FAQPage)"]
+    WP -->|"Contact / Partnership / Career Form<br/>(HMAC-SHA256 Signed Webhook)"| GO["Go Gin Integration API<br/>(:8501)"]
+    GO --> HR["Laravel HR Service (:8103)"]
+    GO --> CRM["Laravel CRM Service (:8104)"]
+    HR --> MQ[["RabbitMQ Events"]]
+    CRM --> MQ
+    MQ --> AI["FastAPI AI & Notifications"]
+```
+
+---
+
 ## Key Features
 
 - **Reusable Elementor Theme Builder Templates (MySQL):**
