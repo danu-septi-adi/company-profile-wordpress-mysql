@@ -97,21 +97,45 @@ sequenceDiagram
 
 ---
 
-## Quick Start (Docker)
+## Setup Tutorial
+
+### Option A — With Docker (Recommended)
+
+**Prerequisites:** Docker Desktop / Docker Engine + Compose v2.
 
 ```bash
-# 1. Create shared ecosystem network (once)
+# 1. Clone repo (or extract release tarball)
+git clone https://github.com/danu-septi-adi/company-profile-wordpress-mysql.git
+cd company-profile-wordpress-mysql
+
+# 2. Create shared ecosystem network (once)
 docker network create compastian_mesh
 
-# 2. Configure environment
+# 3. Configure environment variables
 cp .env.example .env
 
-# 3. Start WordPress container (connects to mysql:3306 on compastian_mesh)
+# 4. Build and start WordPress (connects to mysql:3306 on compastian_mesh)
 docker compose up -d --build
+
+# 5. Check logs / stop
+docker logs -f compastian-wordpress
+docker compose down
 ```
 
+### Option B — Without Docker (Local PHP / Laragon / XAMPP)
+
+**Prerequisites:** PHP `8.2+`, MySQL `8.0+` (e.g. Laragon), WordPress `6.x/7.x`.
+
+1. Extract WordPress into your web root (e.g. `C:\laragon\www\compastian`).
+2. Copy `wp-content/mu-plugins/*`, `wp-content/themes/*`, `robots.txt`, and `llms.txt` from this repo into your WordPress folder.
+3. Create MySQL database `wp_cms_db` and configure `wp-config.php` (`DB_HOST=127.0.0.1`, `DB_NAME=wp_cms_db`).
+4. Install free plugins: **Elementor**, **PRO Elements** (`github.com/proelements/proelements`), **Rank Math SEO**, and **Polylang**.
+5. Open WordPress via Laragon or run `php -S localhost:8082`.
+
+### Endpoints
 - **Website:** `http://localhost:8082/`
 - **WP Admin:** `http://localhost:8082/wp-admin/`
+- **Catalog Sync Settings:** `WP Admin → Settings → Compastian Catalog` (`[compastian_catalog_search]`)
 - **REST Health:** `http://localhost:8082/wp-json/compastian/v1/health`
 - **GEO Summary:** `http://localhost:8082/llms.txt`
 
