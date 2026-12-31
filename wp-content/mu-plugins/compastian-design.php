@@ -835,7 +835,60 @@ add_action('wp_head', function () {
         max-height: 360px;
         object-fit: cover;
       }
+      .cg-burger-btn { display: none; }
       @media (max-width: 768px) {
+        .cg-sticky-header .elementor-container {
+          position: relative !important;
+          display: flex !important;
+          flex-wrap: wrap !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+        }
+        .cg-sticky-header .elementor-column:first-child {
+          width: auto !important;
+          flex: 1 1 auto !important;
+          text-align: left !important;
+          justify-content: flex-start !important;
+        }
+        .cg-sticky-header .elementor-column:first-child .elementor-widget-wrap {
+          justify-content: flex-start !important;
+        }
+        .cg-sticky-header .elementor-column:first-child .elementor-widget-text-editor {
+          text-align: left !important;
+        }
+        .cg-burger-btn {
+          display: inline-flex !important;
+          align-items: center;
+          justify-content: center;
+          width: 40px;
+          height: 40px;
+          border-radius: 999px;
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          background: rgba(255, 255, 255, 0.06);
+          color: #f8fafc;
+          font-size: 18px;
+          cursor: pointer;
+          flex-shrink: 0;
+          margin-right: 4px;
+        }
+        .cg-sticky-header .elementor-column:not(:first-child) {
+          display: none !important;
+          width: 100% !important;
+        }
+        .cg-sticky-header.cg-mob-open .elementor-column:not(:first-child) {
+          display: flex !important;
+          width: 100% !important;
+          padding-top: 10px !important;
+        }
+        .cg-sticky-header.cg-mob-open .cg-nav-inline {
+          flex-direction: column !important;
+          width: 100% !important;
+          gap: 6px !important;
+        }
+        .cg-sticky-header.cg-mob-open .cg-nav-inline a {
+          width: 100% !important;
+          text-align: center !important;
+        }
         .cg-sticky-header .elementor-column:last-child .elementor-widget-wrap {
           justify-content: center !important;
         }
@@ -1698,6 +1751,25 @@ add_action('wp_footer', function () {
           });
         }
         applyLang(saved);
+
+        // Mobile Burger Menu Toggle (<= 768px, per realistic-glass-ui skill)
+        var hdr = document.querySelector('.cg-sticky-header');
+        var hdrRow = hdr ? hdr.querySelector('.elementor-container') : null;
+        var firstCol = hdrRow ? hdrRow.querySelector('.elementor-column:first-child') : null;
+        if (hdr && hdrRow && firstCol && !hdr.querySelector('.cg-burger-btn')) {
+          var bg = document.createElement('button');
+          bg.type = 'button';
+          bg.className = 'cg-burger-btn';
+          bg.setAttribute('aria-label', 'Buka menu navigasi');
+          bg.setAttribute('aria-expanded', 'false');
+          bg.textContent = '☰';
+          bg.addEventListener('click', function () {
+            var open = hdr.classList.toggle('cg-mob-open');
+            bg.setAttribute('aria-expanded', open ? 'true' : 'false');
+            bg.textContent = open ? '✕' : '☰';
+          });
+          firstCol.insertAdjacentElement('afterend', bg);
+        }
       })();
     </script>
     <?php
