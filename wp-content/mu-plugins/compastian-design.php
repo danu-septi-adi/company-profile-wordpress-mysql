@@ -840,6 +840,29 @@ add_action('wp_head', function () {
           justify-content: center !important;
         }
       }
+      /* Custom Obsidian & Solar Copper Scrollbars (cross-browser) */
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 106, 26, 0.55) #07090d;
+      }
+      ::-webkit-scrollbar {
+        width: 9px;
+        height: 9px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #07090d;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg, #ff6a1a 0%, #ffb020 100%);
+        border-radius: 999px;
+        border: 2px solid #07090d;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(180deg, #ff8138 0%, #ffc84d 100%);
+      }
+      ::-webkit-scrollbar-corner {
+        background: #07090d;
+      }
     </style>
     <?php
 });

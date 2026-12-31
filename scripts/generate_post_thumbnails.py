@@ -58,11 +58,16 @@ for idx, (slug, badge, title, sub, big_val, lbl, url, c1, c2) in enumerate(POSTS
     d.rectangle([0, 0, W, 8], fill=(*c1, 255))
     d.rectangle([W // 2, 0, W, 8], fill=(*c2, 255))
 
-    # Left column: Badge, Title, Subtitle, URL
+    # Left column: High-contrast Badge (composited cleanly), Title, Subtitle, URL
     bx = 76
-    bw = len(badge) * 13 + 44
-    d.rounded_rectangle([bx, 78, bx + bw, 124], radius=23, fill=(*c1, 34), outline=(*c2, 165), width=2)
-    d.text((bx + 22, 90), badge, font=f_badge, fill=(*c2, 255))
+    tw = int(d.textlength(badge, font=f_badge))
+    bw = tw + 48
+    badge_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(badge_layer)
+    bd.rounded_rectangle([bx, 78, bx + bw, 126], radius=24, fill=(14, 19, 30, 235), outline=(*c2, 220), width=2)
+    bd.text((bx + 24, 90), badge, font=f_badge, fill=(255, 240, 214, 255))
+    img = Image.alpha_composite(img, badge_layer)
+    d = ImageDraw.Draw(img)
 
     d.text((bx, 188), title, font=f_title, fill=(248, 250, 252, 255))
     d.multiline_text((bx, 290), sub, font=f_sub, fill=(148, 163, 184, 255), spacing=10)
