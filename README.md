@@ -39,6 +39,8 @@ flowchart LR
     HR --> MQ[["RabbitMQ Events"]]
     CRM --> MQ
     MQ --> AI["FastAPI AI & Notifications"]
+    WP -->|"[compastian_catalog_search]<br/>(60s Transient Cache)"| SRCH["Go Gin Search API (:8503)"]
+    SRCH -.->|"Fallback"| NEST["NestJS Catalog (:8201)"]
 ```
 
 ### System Data Handling Workflow
@@ -48,8 +50,8 @@ sequenceDiagram
     actor User as Visitor / Lead
     participant WP as WordPress + Elementor
     participant DB as MySQL (wp_cms_db)
-    participant MU as MU-Plugin (HMAC)
-    participant GO as Go Gin API (:8501)
+    participant MU as MU-Plugin (HMAC / Sync)
+    participant GO as Go Gin API (:8501 / :8503)
     participant Core as Laravel HR / CRM
     participant MQ as RabbitMQ
 
@@ -57,6 +59,12 @@ sequenceDiagram
     WP->>DB: Query Elementor JSON, Templates & Rank Math Meta
     DB-->>WP: Page Content + WebP Featured Media
     WP-->>User: HTML + JSON-LD @graph + TreeWalker i18n
+
+    User->>WP: Visit Products ([compastian_catalog_search])
+    WP->>MU: Check 60s Transient Cache (cg_cat_*)
+    MU->>GO: GET /api/v1/search?q=... (:8503)
+    GO-->>MU: Live Catalog Hits & Rating (or fallback to NestJS :8201)
+    MU-->>WP: Render Optical-Glass Product Cards
 
     User->>WP: Submit Contact / Partnership / Career Form
     WP->>MU: Validate & Sanitize Input Fields
