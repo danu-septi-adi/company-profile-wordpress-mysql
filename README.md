@@ -1,5 +1,7 @@
 # Compastian Group — Company Profile (WordPress + Elementor + MySQL)
 
+**[English](./README.md) · [Bahasa Indonesia](./README.id.md)**
+
 ![WordPress](https://img.shields.io/badge/WordPress-7.2-21759B?logo=wordpress&logoColor=white)
 ![Elementor](https://img.shields.io/badge/Elementor-PRO%20Elements%20GPLv3-92003B?logo=elementor&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
