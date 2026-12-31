@@ -1,0 +1,34 @@
+# Compastian Group
+
+> Perusahaan teknologi terpadu yang mengelola layanan rekayasa perangkat lunak, ekosistem Marketplace & AI Analytics, produk digital, dan aplikasi open-source gratis berbasis di Surabaya, Indonesia.
+
+## Overview
+- **Entity:** Compastian Group
+- **Founder & Lead Engineer:** Danu Septi Adi (https://danuseptiadi.my.id)
+- **Location:** Surabaya, Jawa Timur, Indonesia (GMT+7)
+- **GitHub:** https://github.com/danu-septi-adi
+- **Focus:** Web Engineering, Mobile & Desktop Applications, Telegram Bot & Automation, Digital Products, Marketplace & AI Analytics, Free Public Applications.
+
+## Core Pages
+- Home: /
+- About Us: /about/
+- Vision & Mission: /vision-mission/
+- Services: /services/
+- Products: /products/
+- News & Insights: /news/
+- Careers: /careers/
+- Contact & Partnership: /contact/
+
+## Flagship Public & Open-Source Products
+- **D-Slim:** Kompresor foto, video, audio, PDF, Office, dan ZIP offline untuk Android (2,01 GB -> 450,93 MB, hemat 78,1%, gratis & bebas iklan). https://d-slim.is-fast.my.id/
+- **TVKu:** Aplikasi streaming TV Indonesia ringan (1,41 MB) untuk Android TV dan STB RAM 1 GB, langsung fullscreen, bebas iklan. https://tvku.is-fast.my.id/
+- **Ketuk2x:** Utilitas layar Android ultra-ringan (36,4 KB) tanpa root, bebas iklan, aman bersama mobile banking. https://ketuk2x.is-fast.my.id/
+- **MyNotes:** Aplikasi catatan keuangan offline-first (React Native Expo + SQLite) dengan pelacak multi-mata uang & FX Radar XAUUSD. https://github.com/danu-septi-adi/mynotes
+- **Automation Builder:** Antarmuka visual perancangan pipeline tugas modular. https://github.com/danu-septi-adi/automation-builder
+- **Classic Project Web:** Katalog & showcase inisiatif emulasi retro. https://github.com/danu-septi-adi/classic-project-web
+
+## Architecture & Open-Source Stack
+- 11 standalone repositories (`<namafitur>-<framework>-<db>`)
+- 19 microservices (Laravel 12, NestJS, Spring Boot Java 21, ASP.NET Core 10, FastAPI, Go Gin, Rust Tokio)
+- 6 free/open-source databases (PostgreSQL 16, MySQL 8, MongoDB 7, Redis 7, Elasticsearch 8, ClickHouse 24)
+- Infrastructure: Docker multi-container, Traefik, Kong API Gateway, RabbitMQ, Keycloak OIDC, Prometheus, Grafana, Loki

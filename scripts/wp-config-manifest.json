@@ -1,0 +1,31 @@
+{
+  "site_title": "Compastian Group",
+  "site_tagline": "Unified Digital Enterprise Ecosystem",
+  "theme": "hello-elementor",
+  "plugins": [
+    { "slug": "elementor", "name": "Elementor", "purpose": "Visual page builder" },
+    { "slug": "seo-by-rank-math", "name": "Rank Math SEO", "purpose": "On-page SEO, XML sitemap, and schema markup" },
+    { "slug": "contact-form-7", "name": "Contact Form 7", "purpose": "Contact, Partnership, and Careers forms" },
+    { "slug": "wordfence", "name": "Wordfence Security", "purpose": "Firewall, login hardening, malware scan" },
+    { "slug": "wp-super-cache", "name": "WP Super Cache", "purpose": "Full-page static caching" },
+    { "slug": "wp-mail-smtp", "name": "WP Mail SMTP", "purpose": "Transactional SMTP mail delivery" },
+    { "slug": "updraftplus", "name": "UpdraftPlus", "purpose": "Automated backup and restore" }
+  ],
+  "rank_math_defaults": {
+    "title_separator": "|",
+    "knowledgegraph_type": "company",
+    "knowledgegraph_name": "Compastian Group",
+    "enable_sitemap": true,
+    "enable_rich_snippet": true
+  },
+  "pages": [
+    { "slug": "home", "title": "Home", "is_front_page": true },
+    { "slug": "about", "title": "About Us" },
+    { "slug": "vision-mission", "title": "Vision & Mission" },
+    { "slug": "services", "title": "Services" },
+    { "slug": "products", "title": "Products" },
+    { "slug": "news", "title": "News & Insights", "is_posts_page": true },
+    { "slug": "careers", "title": "Careers" },
+    { "slug": "contact", "title": "Contact & Partnership" }
+  ]
+}

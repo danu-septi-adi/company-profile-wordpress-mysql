@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+
+Sitemap: http://localhost:8082/sitemap_index.xml
+# AI / GEO index
+# llms.txt: http://localhost:8082/llms.txt

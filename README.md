@@ -1,0 +1,64 @@
+# Compastian Group — Company Profile (WordPress + Elementor + MySQL)
+
+![WordPress](https://img.shields.io/badge/WordPress-7.2-21759B?logo=wordpress&logoColor=white)
+![Elementor](https://img.shields.io/badge/Elementor-PRO%20Elements%20GPLv3-92003B?logo=elementor&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Multi--Container-2496ED?logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+Official corporate website repository for **Compastian Group** — part of a 11-repository polyglot open-source ecosystem covering **Marketplace, ERP, Commerce, Realtime Streaming, and AI Analytics**.
+
+Built with **100% free / open-source plugins and infrastructure**, **Obsidian & Solar Copper** optical-glass UI, **PHP OPcache + Linux named volume** tuning (sub-`0.3s` page loads), **Technical SEO + GEO (`llms.txt`, `hreflang`, JSON-LD `@graph`)**, and **HMAC-SHA256 webhook integration** to the Go Gin Integration API.
+
+---
+
+## Key Features
+
+- **Reusable Elementor Theme Builder Templates (MySQL):**
+  - Sticky optical-glass **Global Header** (`cg-global-header`) with real **CG Octagon** logo, **liquid hover + realistic water droplets**, and **smoked amber-glass active state**.
+  - 4-column enterprise **Global Footer** (`cg-global-footer`) & **Reusable Sidebar** (`[compastian_sidebar]`).
+- **Complete Corporate Pages (Native Elementor JSON):**
+  - `Home`, `About Us`, `Vision & Mission`, `Services`, `Products` (*D-Slim, TVKu, Ketuk2x, MyNotes, Automation Builder, Classic Project Web*), `News & Insights`, `Careers`, and `Contact & Partnership`.
+- **Custom MU-Plugins (`wp-content/mu-plugins/`):**
+  - `compastian-integration.php` — registers corporate CPTs (`cg_service`, `cg_product`, `cg_career`), exposes `/wp-json/compastian/v1/health`, and signs outbound webhooks with **HMAC-SHA256**.
+  - `compastian-design.php` — optical glass tokens, film grain overlay, interactive spotlight cards, `[compastian_news_grid]`, **`[particles]`** (connected canvas repelling from cursor, auto-pauses off-screen), SVG flag language switcher (`ID | EN`), 4-breakpoint responsive hardening, and JSON-LD `@graph` + GEO meta tags.
+- **Performance Optimization:**
+  - Core & plugins live in a **Linux ext4 Docker named volume (`wp_html`)** with custom `docker/php-opcache.ini` (`256M`, `max_accelerated_files=20000`) — cutting load times from `~9s` (Windows NTFS bind mount) down to **`0.19s–0.39s`**.
+  - Bespoke lightweight **WebP** images (`72%–91%` smaller than JPG/PNG).
+- **SEO & GEO Ready:**
+  - **Rank Math SEO** metadata, **Polylang** bilingual plugin support (`id_ID` / `en_US`), `hreflang`, Open Graph / Twitter Cards, `robots.txt`, and **`llms.txt`** for AI crawlers.
+
+---
+
+## Quick Start (Docker)
+
+```bash
+# 1. Create shared ecosystem network (once)
+docker network create compastian_mesh
+
+# 2. Configure environment
+cp .env.example .env
+
+# 3. Start WordPress container (connects to mysql:3306 on compastian_mesh)
+docker compose up -d --build
+```
+
+- **Website:** `http://localhost:8082/`
+- **WP Admin:** `http://localhost:8082/wp-admin/`
+- **REST Health:** `http://localhost:8082/wp-json/compastian/v1/health`
+- **GEO Summary:** `http://localhost:8082/llms.txt`
+
+## Release Bundle (`v1.0.0`)
+
+Each GitHub Release attaches a clean `.tar.gz` archive containing the **Docker configuration, custom MU-plugins, theme, provisioning scripts, WebP media assets, `llms.txt`, and `robots.txt`** (no secrets, no WordPress core bloat).
+
+```bash
+tar -xzf compastian-company-profile-docker-v1.0.0.tar.gz
+cd company-profile-wordpress-mysql
+cp .env.example .env
+docker compose up -d
+```
+
+## License
+
+Released under the **[MIT License](./LICENSE)** © 2026 **Danu Septi Adi (Compastian Group)**.
