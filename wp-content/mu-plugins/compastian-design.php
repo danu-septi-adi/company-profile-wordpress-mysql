@@ -836,7 +836,25 @@ add_action('wp_head', function () {
         object-fit: cover;
       }
       .cg-burger-btn { display: none; }
-      @media (max-width: 768px) {
+      /* Keep brand wordmark strictly single-line on every viewport */
+      .cg-sticky-header .elementor-column:first-child a,
+      .cg-sticky-header .elementor-column:first-child .elementor-widget-text-editor,
+      .cg-sticky-header .elementor-column:first-child span {
+        white-space: nowrap !important;
+      }
+      /* Responsive fluid counter typography (zero awkward wraps on tablet/mobile) */
+      .elementor-counter-number-wrapper {
+        font-size: clamp(2rem, 4.2vw, 3.35rem) !important;
+        line-height: 1.05 !important;
+      }
+      .elementor-counter-title {
+        font-size: clamp(11.5px, 1.15vw, 14px) !important;
+        line-height: 1.35 !important;
+        letter-spacing: 0.01em !important;
+        margin-top: 6px !important;
+      }
+      /* Burger breakpoint <= 1120px so 1024px laptop NEVER wraps onto 2 rows */
+      @media (max-width: 1120px) {
         .cg-sticky-header .elementor-container {
           position: relative !important;
           display: flex !important;
@@ -891,6 +909,25 @@ add_action('wp_head', function () {
         }
         .cg-sticky-header .elementor-column:last-child .elementor-widget-wrap {
           justify-content: center !important;
+        }
+      }
+      @media (max-width: 640px) {
+        .elementor-widget-heading h1.elementor-heading-title {
+          font-size: clamp(1.55rem, 6.4vw, 1.95rem) !important;
+          line-height: 1.15 !important;
+          letter-spacing: -0.025em !important;
+        }
+        .elementor-widget-heading h2.elementor-heading-title {
+          font-size: clamp(1.25rem, 5vw, 1.55rem) !important;
+          line-height: 1.2 !important;
+        }
+        .elementor-widget-text-editor p {
+          font-size: 0.9rem !important;
+          line-height: 1.55 !important;
+        }
+        .elementor-button {
+          padding: 12px 22px !important;
+          font-size: 13.5px !important;
         }
       }
       /* Custom Obsidian & Solar Copper Scrollbars (cross-browser) */
