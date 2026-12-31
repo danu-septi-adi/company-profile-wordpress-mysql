@@ -41,6 +41,34 @@ flowchart LR
     MQ --> AI["FastAPI AI & Notifications"]
 ```
 
+### System Data Handling Workflow
+
+```mermaid
+sequenceDiagram
+    actor User as Visitor / Lead
+    participant WP as WordPress + Elementor
+    participant DB as MySQL (wp_cms_db)
+    participant MU as MU-Plugin (HMAC)
+    participant GO as Go Gin API (:8501)
+    participant Core as Laravel HR / CRM
+    participant MQ as RabbitMQ
+
+    User->>WP: GET Page (?cg_lang=en / id)
+    WP->>DB: Query Elementor JSON, Templates & Rank Math Meta
+    DB-->>WP: Page Content + WebP Featured Media
+    WP-->>User: HTML + JSON-LD @graph + TreeWalker i18n
+
+    User->>WP: Submit Contact / Partnership / Career Form
+    WP->>MU: Validate & Sanitize Input Fields
+    MU->>GO: POST Webhook (X-Compastian-Signature HMAC-SHA256)
+    GO->>GO: Verify HMAC Signature & Replay Window
+    GO->>Core: Forward Lead / Applicant Payload
+    Core-->>MQ: Publish LeadCreated / ApplicantSubmitted Event
+    MQ-->>Core: Async Notification / AI Scoring
+    GO-->>WP: 202 Accepted
+    WP-->>User: Confirmation Message
+```
+
 ---
 
 ## Key Features
