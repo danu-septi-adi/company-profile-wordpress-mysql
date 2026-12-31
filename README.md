@@ -14,13 +14,15 @@ Built with **100% free / open-source plugins and infrastructure**, **Obsidian & 
 
 ## Screenshots
 
-| Home (Sunset HQ & Optical Glass) | About Us & Ecosystem Overview |
+| Home — Bahasa Indonesia (ID) | Home — English (EN) |
 | :---: | :---: |
-| ![Home](./docs/screenshots/home-id.jpg) | ![About Us](./docs/screenshots/about.jpg) |
-| **Services & Architecture** | **Real Open-Source Products** |
-| ![Services](./docs/screenshots/services.jpg) | ![Products](./docs/screenshots/products.jpg) |
-| **News & Open-Source Projects** | **Single Article (`BlogPosting` Schema)** |
-| ![News & Insights](./docs/screenshots/news.jpg) | ![D-Slim Article](./docs/screenshots/d-slim-article.jpg) |
+| ![Home ID](./docs/screenshots/home-id.jpg) | ![Home EN](./docs/screenshots/home-en.jpg) |
+| **About Us & Ecosystem Overview** | **Services & Architecture** |
+| ![About Us](./docs/screenshots/about.jpg) | ![Services](./docs/screenshots/services.jpg) |
+| **Real Open-Source Products** | **Single Article (`BlogPosting` + Breadcrumb)** |
+| ![Products](./docs/screenshots/products.jpg) | ![D-Slim Article](./docs/screenshots/d-slim-article.jpg) |
+
+> See also: [News & Insights](./docs/screenshots/news.jpg)
 
 ---
 

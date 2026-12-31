@@ -125,7 +125,7 @@ add_action('wp_head', function () {
     echo '<link rel="canonical" href="' . esc_url($canon_url) . '">' . "\n";
     echo '<meta name="description" content="' . esc_attr($og_desc) . '">' . "\n";
     echo '<link rel="alternate" hreflang="id" href="' . esc_url($canon_url) . '">' . "\n";
-    echo '<link rel="alternate" hreflang="en" href="' . esc_url(add_query_arg(['lang' => 'en'], $canon_url)) . '">' . "\n";
+    echo '<link rel="alternate" hreflang="en" href="' . esc_url(add_query_arg(['cg_lang' => 'en'], $canon_url)) . '">' . "\n";
     echo '<link rel="alternate" hreflang="x-default" href="' . esc_url($site_url) . '">' . "\n";
     echo '<meta property="og:locale" content="id_ID">' . "\n";
     echo '<meta property="og:locale:alternate" content="en_US">' . "\n";
@@ -700,6 +700,9 @@ add_action('wp_head', function () {
         .elementor-button { width: 100%; justify-content: center; text-align: center; }
       }
       /* Bilingual Flag Switcher — aligned on the exact same midline as nav & CTA */
+      .cg-sticky-header .elementor-column:last-child {
+        min-width: fit-content !important;
+      }
       .cg-sticky-header .elementor-column:last-child .elementor-widget-wrap {
         display: flex !important;
         flex-direction: row !important;
@@ -712,6 +715,7 @@ add_action('wp_head', function () {
       .cg-sticky-header .elementor-column:last-child .elementor-widget-button {
         margin: 0 !important;
         width: auto !important;
+        flex-shrink: 0 !important;
         display: inline-flex !important;
         align-items: center !important;
       }
@@ -719,8 +723,11 @@ add_action('wp_head', function () {
         height: 36px !important;
         display: inline-flex !important;
         align-items: center !important;
+        justify-content: center !important;
         padding: 0 18px !important;
         line-height: 1 !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
       }
       .cg-lang-switch {
         display: inline-flex;
@@ -762,11 +769,71 @@ add_action('wp_head', function () {
         box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
       }
       .cg-lang-btn:hover { opacity: 0.95; color: #f8fafc; }
+      .cg-lang-btn:focus-visible {
+        outline: 2px solid #FFB020;
+        outline-offset: 2px;
+        opacity: 1;
+      }
       .cg-lang-btn.active {
         opacity: 1;
         color: #fff;
         background: rgba(255, 106, 26, 0.24);
         box-shadow: inset 0 0 0 1px rgba(255, 176, 32, 0.55);
+      }
+      /* Hero WCAG AA dark-left scrim for crisp readability over photography */
+      .elementor-top-section:first-of-type:not(.cg-sticky-header) > .elementor-background-overlay {
+        background: linear-gradient(90deg, rgba(7, 9, 13, 0.84) 0%, rgba(7, 9, 13, 0.56) 48%, rgba(7, 9, 13, 0.24) 100%) !important;
+        opacity: 1 !important;
+      }
+      /* Single Article editorial header: breadcrumb, metadata & featured image */
+      .cg-article-meta-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11.5px;
+        color: #94a3b8;
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .cg-article-crumb {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #cbd5e1;
+      }
+      .cg-article-crumb a {
+        color: #FFB020 !important;
+        text-decoration: none;
+      }
+      .cg-article-crumb a:hover { text-decoration: underline; }
+      .cg-article-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(255, 106, 26, 0.14);
+        border: 1px solid rgba(255, 176, 32, 0.35);
+        color: #FFB020;
+        font-size: 10.5px;
+        letter-spacing: 0.04em;
+      }
+      .cg-article-hero-wrap {
+        margin: 0 0 24px 0;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        background: #0b0f17;
+      }
+      .cg-article-hero-wrap img {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 360px;
+        object-fit: cover;
       }
       @media (max-width: 768px) {
         .cg-sticky-header .elementor-column:last-child .elementor-widget-wrap {
@@ -802,6 +869,39 @@ add_action('wp_footer', function () {
         echo '</div>';
     }
 }, 5);
+
+/**
+ * Enhance Single Article pages with editorial breadcrumb, metadata bar & featured image
+ */
+add_filter('the_content', function ($content) {
+    if (is_admin() || !is_singular('post') || !in_the_loop() || !is_main_query()) {
+        return $content;
+    }
+    $post_id = get_the_ID();
+    if (!$post_id) return $content;
+
+    $cats      = get_the_category($post_id);
+    $cat_label = !empty($cats) ? esc_html($cats[0]->name) : 'Article';
+    $words     = str_word_count(wp_strip_all_tags($content));
+    $read_min  = max(1, (int) ceil($words / 200));
+    $date_str  = esc_html(get_the_date('d M Y', $post_id));
+    $thumb_url = has_post_thumbnail($post_id) ? get_the_post_thumbnail_url($post_id, 'full') : '';
+    $title_esc = esc_attr(get_the_title($post_id));
+
+    $header  = '<div class="cg-article-meta-bar">';
+    $header .= '<span class="cg-article-crumb"><a href="' . esc_url(home_url('/')) . '">Beranda</a> / <a href="' . esc_url(home_url('/news/')) . '">Berita</a></span>';
+    $header .= '<span class="cg-article-pill">' . $cat_label . '</span>';
+    $header .= '<span>' . $date_str . '</span>';
+    $header .= '<span>• Danu Septi Adi</span>';
+    $header .= '<span>• ' . $read_min . ' min read</span>';
+    $header .= '</div>';
+
+    if ($thumb_url) {
+        $header .= '<div class="cg-article-hero-wrap"><img src="' . esc_url($thumb_url) . '" alt="' . $title_esc . '" loading="eager" decoding="async" /></div>';
+    }
+
+    return $header . $content;
+}, 15);
 
 /**
  * Shortcode helper for Reusable Sidebar Template: [compastian_sidebar]
@@ -1478,8 +1578,20 @@ add_action('wp_footer', function () {
         var origNodes = new WeakMap();
         var origPlaceholders = new WeakMap();
         var origTitle = document.title;
-        var saved = new URLSearchParams(window.location.search).get('lang') || localStorage.getItem('cg_lang') || 'id';
+        var saved = new URLSearchParams(window.location.search).get('cg_lang') || localStorage.getItem('cg_lang') || 'id';
         if (saved !== 'en' && saved !== 'id') saved = 'id';
+
+        // Safeguard Elementor counters so hero stats never stay stuck at "0" before scroll/animation
+        function hydrateCounters() {
+          document.querySelectorAll('.elementor-counter-number[data-to-value]').forEach(function (el) {
+            var target = el.getAttribute('data-to-value');
+            if (target !== null && target !== '' && (el.textContent.trim() === '0' || el.textContent.trim() === '')) {
+              el.textContent = target;
+            }
+          });
+        }
+        hydrateCounters();
+        setTimeout(hydrateCounters, 250);
 
         function applyLang(lang) {
           localStorage.setItem('cg_lang', lang);
